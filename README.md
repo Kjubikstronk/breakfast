@@ -19,7 +19,7 @@ import { minify } from "./minify.js";
 export default (code) => minify(code);
 ```
 
-It knows `esbuild`, `terser`, `swc`, `oxc`, `babel-ie11` and `babel-chrome60` by name, if they're installed. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
+It knows these by name, if they're installed: `esbuild`, `terser`, `swc`, `oxc` and `uglify` for shrinking, `prettier` for formatting, and `babel-ie11`, `babel-chrome60`, `swc-es5`, `oxc-es2015` and `esbuild-es2015` for translating to older browsers. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
 
 ## What it has found
 

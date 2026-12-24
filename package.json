@@ -5,10 +5,31 @@
   "description": "Finds programs that a JavaScript minifier or compiler breaks",
   "type": "module",
   "license": "MIT",
-  "bin": { "breakfast": "src/cli.js" },
-  "files": ["src"],
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test" },
-  "dependencies": { "acorn": "^8.19.0", "quickjs-emscripten": "^0.32.0" },
-  "devDependencies": { "@babel/core": "^8.1.9", "@babel/preset-env": "^8.1.5", "@swc/core": "^1.16.32", "esbuild": "^0.28.2", "oxc-minify": "^0.164.0", "terser": "^5.51.4" }
+  "bin": {
+    "breakfast": "src/cli.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "quickjs-emscripten": "^0.32.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "@swc/core": "^1.16.32",
+    "esbuild": "^0.28.2",
+    "oxc-minify": "^0.164.0",
+    "oxc-transform": "^0.164.0",
+    "prettier": "^3.10.3",
+    "terser": "^5.51.4",
+    "uglify-js": "^3.19.3"
+  }
 }

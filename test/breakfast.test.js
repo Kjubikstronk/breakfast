@@ -17,17 +17,17 @@ test("the same seed gives the same program", () => {
   assert.notEqual(generate(42), generate(43));
 });
 
-test("nearly every program is usable", () => {
+test("nearly every program is usable", async () => {
   let ok = 0;
-  for (let i = 0; i < 500; i++) if (usable(generate(i))) ok++;
+  for (let i = 0; i < 500; i++) if (await usable(generate(i))) ok++;
   assert.ok(ok > 450, `${ok} of 500`);
 });
 
-test("the record tells -0 from 0 and hides function source", () => {
-  assert.equal(run("log(-0); log(0); log('' + (x => x));").out, '-0\n0\n"fn"');
+test("the record tells -0 from 0 and hides function source", async () => {
+  assert.equal((await run("log(-0); log(0); log('' + (x => x));")).out, '-0\n0\n"fn"');
 });
 
-test("an endless program is stopped", () => { assert.ok(run("for (;;);").hang); });
+test("an endless program is stopped", async () => { assert.ok((await run("for (;;);")).hang); });
 
 test("a tool that changes nothing gets no finds", async () => {
   const { ran, bugs } = await hunt({ targets: [target("same.mjs", "export default (code) => code;")], from: 0, seconds: 2, jobs: 2 });

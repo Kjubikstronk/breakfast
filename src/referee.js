@@ -17,10 +17,19 @@ function play(code) {
   vm.runtime.setInterruptHandler(() => Date.now() > stop);
   try {
     const r = vm.evalCode(`(${recorderSource})(globalThis, 400);
-      try { (function () {${code}\n})(); } catch (e) { __fail("threw", e); } __lines.join("\\n")`);
+      try { (function () {${code}\n})(); } catch (e) { __fail("threw", e); }`);
     if (r.error) { r.error.dispose(); return null; }
-    const out = vm.dump(r.value);
     r.value.dispose();
+    vm.runtime.executePendingJobs();
+    const lines = vm.unwrapResult(vm.evalCode(`__lines.join("\\n")`));
+    const out = vm.dump(lines);
+    lines.dispose();
     return out;
   } finally { vm.dispose(); }
+}
+
+// Whether QuickJS runs this code and reports exactly the expected record.
+export async function refereeRuns(code, expected) {
+  engine ??= await getQuickJS();
+  return play(code) === expected;
 }

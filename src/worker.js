@@ -10,12 +10,12 @@ const mark = openSync(process.argv[2], "w");
 process.on("message", async (job) => {
   if (job.code !== undefined) {
     let bad = null;
-    try { if (!hidesErrors(job.code)) bad = await check(job.target, job.code); } catch {}
+    try { if (!await hidesErrors(job.code)) bad = await check(job.target, job.code); } catch {}
     return process.send({ bad });
   }
   let ran = 0;
   for (let seed = job.from; seed < job.to; seed++) {
-    const code = generate(seed), before = usable(code);
+    const code = generate(seed), before = await usable(code);
     if (!before) continue;
     ran++;
     for (const target of job.targets) {

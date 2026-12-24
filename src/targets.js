@@ -33,6 +33,34 @@ const known = {
       return r.code;
     };
   },
+  // Translation for older browsers instead of shrinking.
+  "swc-es5": async () => {
+    const { transformSync } = await import("@swc/core");
+    return (code) => transformSync(code, { swcrc: false, isModule: false, jsc: { target: "es5", parser: { syntax: "ecmascript" } } }).code;
+  },
+  "oxc-es2015": async () => {
+    const { transformSync } = await import("oxc-transform");
+    const { buildExternalHelpers } = await import("@babel/core");
+    const helpers = buildExternalHelpers(null, "var");
+    return (code) => {
+      const r = transformSync("input.cjs", code, { sourceType: "script", target: "es2015", helpers: { mode: "External" } });
+      if (r.errors?.length) throw new Error(r.errors[0].message);
+      return r.code.includes("babelHelpers.") ? `${helpers}\n${r.code}` : r.code;
+    };
+  },
+  "esbuild-es2015": async () => {
+    const { transformSync } = await import("esbuild");
+    return (code) => transformSync(code, { target: "es2015", logLevel: "silent", supported: { bigint: true } }).code;
+  },
+  // A formatter must not change behaviour either.
+  prettier: async () => {
+    const { format } = await import("prettier");
+    return (code) => format(code, { parser: "babel" });
+  },
+  uglify: async () => {
+    const { minify } = (await import("uglify-js")).default;
+    return (code) => { const r = minify(code); if (r.error) throw r.error; return r.code; };
+  },
   "babel-ie11": babel({ ie: 11 }),
   "babel-chrome60": babel({ chrome: 60 }),
 };

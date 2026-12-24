@@ -1,20 +1,21 @@
 import { parse } from "acorn";
 import { run } from "./run.js";
 import { load } from "./targets.js";
-import { engineIsSuspect } from "./referee.js";
+import { engineIsSuspect, refereeRuns } from "./referee.js";
 
 const UNTRUSTED = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];
 const untrusted = (flags) => UNTRUSTED.some((e) => flags.has(e));
 
 // A program only counts if its own result can be trusted: it parses, finishes,
 // and doesn't lean on errors that a correct rewrite may move or remove.
-export function usable(code) {
-  const r = run(code);
+export async function usable(code) {
+  const r = await run(code);
   return r.invalid || r.hang || untrusted(r.flags) ? null : r;
 }
 
 // Returns null when the target behaved, otherwise what went wrong.
-export async function check(target, code, before = usable(code)) {
+export async function check(target, code, before) {
+  before ??= await usable(code);
   if (!before) return null;
   const rewrite = await load(target);
   let output;
@@ -22,11 +23,13 @@ export async function check(target, code, before = usable(code)) {
     return { kind: "crash", detail: String(e?.message ?? e).slice(0, 300) };
   }
   if (typeof output !== "string") return { kind: "crash", detail: `returned ${typeof output} instead of text` };
-  const after = run(output);
+  const after = await run(output);
   if (after.out === before.out) return null;
   const kind = after.invalid ? "invalid" : after.hang ? "hang" : "wrong";
   const bad = { kind, output, before: before.out, after: after.out };
   if (kind === "wrong" && await engineIsSuspect(code, output, before.out)) bad.kind = "engine";
+  // Node refuses the output, but a second engine runs it and agrees with the original.
+  if (kind === "invalid" && await refereeRuns(output, before.out)) bad.kind = "engine";
   return bad;
 }
 
@@ -41,7 +44,7 @@ export function walk(node, visit, parent = null, key = null) {
 
 // While shrinking, an error can end up swallowed by an empty catch. This runs
 // the program with every catch reporting, and says whether that turned one up.
-export function hidesErrors(code) {
+export async function hidesErrors(code) {
   const inserts = [];
   walk(parse(code, { ecmaVersion: "latest", allowReturnOutsideFunction: true }), (n) => {
     if (n.type !== "CatchClause") return;
@@ -51,7 +54,7 @@ export function hidesErrors(code) {
   if (!inserts.length) return false;
   let out = code;
   for (const [at, text] of inserts.sort((a, b) => b[0] - a[0])) out = out.slice(0, at) + text + out.slice(at);
-  return untrusted(run(out).flags);
+  return untrusted((await run(out)).flags);
 }
 
 // Two failures count as the same kind of trouble when these match.

@@ -44,7 +44,15 @@ function sweep() {
   for (const k of Reflect.ownKeys(globalThis)) if (!builtin.has(k)) delete globalThis[k];
 }
 
-export function run(code, timeout = 300) {
+const nativeToString = Function.prototype.toString;
+
+// Programs that use promises get time to settle before the record is read.
+// Function source text is hidden only during the run, since tools may need it.
+export async function run(code, timeout = 300) {
+  try { return await runHidden(code, timeout); } finally { Function.prototype.toString = nativeToString; }
+}
+
+async function runHidden(code, timeout) {
   recorder(globalThis, 400);
   builtin ??= new Set(Reflect.ownKeys(globalThis));
   const lines = globalThis.__lines, flags = globalThis.__flags, fail = globalThis.__fail;
@@ -58,6 +66,7 @@ export function run(code, timeout = 300) {
     if (e?.code === "ERR_SCRIPT_EXECUTION_TIMEOUT") { sweep(); return { hang: true, out: lines.join("\n") + "\nhang", flags }; }
     fail("threw", e);
   }
+  if (/\b(?:async|await|Promise)\b/.test(code)) await new Promise(setImmediate);
   sweep();
   return { out: lines.join("\n"), flags };
 }

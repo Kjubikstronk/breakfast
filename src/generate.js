@@ -17,7 +17,7 @@ const OTHER = ["null", "undefined", "true", "false", "void 0", "[]", "{}"];
 // different combinations.
 const FEATURES = ["bigint", "classes", "getters", "generators", "loops", "labels", "switch", "try", "destructure", "spread",
   "optional", "template", "closures", "arguments", "varHoist", "delete", "sequences", "assignOps", "strict", "regex",
-  "methods", "iife", "typeofs", "newTarget", "compare"];
+  "methods", "iife", "typeofs", "newTarget", "compare", "async", "private", "inherit", "patterns", "tagged"];
 
 class Scope {
   constructor(parent, kind) {
@@ -45,7 +45,7 @@ class Generator {
     this.budget = 15 + this.r.int(110);
     this.uid = 0;
     this.nest = 0;
-    this.ctx = { fn: 0, loop: 0, labels: [], breakable: 0, args: false, gen: false, isAsync: false, cls: false };
+    this.ctx = { fn: 0, loop: 0, labels: [], breakable: 0, args: false, gen: false, isAsync: false, cls: null };
   }
   depth() { return Math.max(1, 3 - this.nest); }
   has(f) { return this.on.has(f); }
@@ -230,7 +230,7 @@ class Generator {
   inFunction(opts, fn) {
     const saved = this.ctx;
     this.nest++;
-    this.ctx = { fn: 1, loop: 0, labels: [], args: false, gen: false, isAsync: false, guarded: false, ...opts };
+    this.ctx = { fn: 1, loop: 0, labels: [], args: false, gen: false, isAsync: false, guarded: false, cls: null, ...opts };
     const out = fn();
     this.ctx = saved;
     this.nest--;
@@ -273,32 +273,86 @@ class Generator {
     const { src } = this.params(scope, inner);
     if (r.chance(0.55)) {
       if (r.chance(0.6) || this.budget < 0) {
-        const e = this.inFunction({ args: this.ctx.args }, () => this.expr(inner, Math.min(d - 1, 2)));
+        const e = this.inFunction({ args: this.ctx.args, cls: this.ctx.cls }, () => this.expr(inner, Math.min(d - 1, 2)));
         return `((${src}) => (${e}))`;
       }
-      return `((${src}) => ${this.fnBody(inner, { args: this.ctx.args })})`;
+      return `((${src}) => ${this.fnBody(inner, { args: this.ctx.args, cls: this.ctx.cls })})`;
     }
     const gen = this.has("generators") && r.chance(0.15);
     if (this.budget < 0) return `(function${gen ? "*" : ""} (${src}) { return ${this.inFunction({ args: true }, () => this.expr(inner, 1))}; })`;
     return `(function${gen ? "*" : ""} (${src}) ${this.fnBody(inner, { args: true, gen })})`;
   }
-  classTail(scope, d) {
-    const r = this.r, parts = [];
+  // A class from its optional "extends" on. Private members are known while the
+  // body is written, so methods can use them.
+  // Starts an async function and reports how it ended.
+  asyncCall(scope, d) {
+    const r = this.r;
+    if (this.budget < 0) return this.leaf(scope);
     this.budget -= 4;
+    const inner = new Scope(scope, "fn"), { src } = this.params(scope, inner);
+    const arrow = r.chance(0.5);
+    const body = this.fnBody(inner, arrow ? { isAsync: true, args: this.ctx.args, cls: this.ctx.cls } : { isAsync: true, args: true });
+    const fn = arrow ? `(async (${src}) => ${body})` : `(async function (${src}) ${body})`;
+    return `(${fn}(${this.args(scope, d - 1)}).then(log, logError), 0)`;
+  }
+  classTail(scope, d) {
+    const r = this.r, parts = [], bases = scope.visible().filter((v) => v.type === "cls");
+    this.budget -= 4;
+    const derived = this.has("inherit") && bases.length > 0 && r.chance(0.5);
+    const head = derived ? `extends ${r.pick(bases).name} ` : "";
+    const privs = [];
+    if (this.has("private")) {
+      for (const name of ["#p", "#q", "#r"]) if (r.chance(0.35)) privs.push({ name, st: r.chance(0.4), kind: r.pick(["field", "field", "method", "accessor"]) });
+    }
+    const inClass = (st) => ({ cls: { st, derived, privs: [...privs.filter((p) => p.st === st)] } });
+    for (const p of privs) {
+      const st = p.st ? "static " : "", inner = new Scope(scope, "fn");
+      if (p.kind === "field") parts.push(`${st}${p.name} = ${this.inFunction({ fn: 0 }, () => this.expr(scope, 1))};`);
+      else if (p.kind === "method") parts.push(`${st}${p.name}(${this.params(scope, inner).src}) ${this.fnBody(inner, { args: true })}`);
+      else parts.push(`${st}get ${p.name}() ${this.fnBody(inner, { args: true })}`, `${st}set ${p.name}(v) { log(v); }`);
+    }
     const member = () => {
       const inner = new Scope(scope, "fn");
-      const st = r.chance(0.4) ? "static " : "";
+      const isStatic = r.chance(0.4), st = isStatic ? "static " : "", ctx = inClass(isStatic);
       const key = r.chance(0.25) ? `[${this.expr(scope, 1)}]` : r.pick(["x", "y", "z", "m"]);
       return r.weighted([
-        [3, () => { const p = this.params(scope, inner); return `${st}${key}(${p.src}) ${this.fnBody(inner, { args: true, cls: true })}`; }],
-        [2, () => `${st}${key} = ${this.inFunction({ fn: 0, cls: true }, () => this.expr(scope, 2))};`],
-        [1, () => `${st}get ${key}() ${this.fnBody(inner, { cls: true, args: true })}`],
-        [1, () => `static { log(${this.inFunction({ fn: 0, cls: true }, () => this.expr(scope, 2))}); }`],
+        [3, () => { const p = this.params(scope, inner); return `${st}${key}(${p.src}) ${this.fnBody(inner, { args: true, ...ctx })}`; }],
+        [2, () => `${st}${key} = ${this.inFunction({ fn: 0, ...ctx }, () => this.expr(scope, 2))};`],
+        [1, () => `${st}get ${key}() ${this.fnBody(inner, { args: true, ...ctx })}`],
+        [1, () => `static { log(${this.inFunction({ fn: 0, ...inClass(true) }, () => this.expr(scope, 2))}); }`],
       ])();
     };
+    if (r.chance(0.3)) {
+      const inner = new Scope(scope, "fn"), p = this.params(scope, inner);
+      const sup = derived ? `super(${this.inFunction({ args: true }, () => this.args(inner, 1))});\n` : "";
+      const body = this.inFunction({ args: true, ...inClass(false) }, () => `log(${this.expr(inner, 2)});\nthis.${r.pick(["x", "y"])} = ${this.expr(inner, 1)};`);
+      parts.push(`constructor(${p.src}) {\n${sup}${body}\n}`);
+    }
     const n = r.int(4);
     for (let k = 0; k < n; k++) parts.push(member());
-    return `{\n${parts.join("\n")}\n}`;
+    return `${head}{\n${parts.join("\n")}\n}`;
+  }
+  // Something only the inside of a class can say.
+  inside(scope, d) {
+    const r = this.r, { privs, derived } = this.ctx.cls;
+    const options = [() => `this.${r.pick(["x", "y", "z"])}`, () => `(this.${r.pick(["x", "y", "z"])} = ${this.expr(scope, d - 1)})`];
+    if (derived) options.push(() => `super.${r.pick(["x", "y", "z"])}`, () => `super.${r.pick(["x", "y", "m"])}?.(${this.args(scope, d - 1)})`);
+    for (const p of privs) {
+      options.push(() => `(${p.name} in this)`, () => (p.kind === "method" ? `this.${p.name}(${this.args(scope, d - 1)})` : `this.${p.name}`));
+      if (p.kind !== "method") {
+        options.push(() => `(this.${p.name} ${r.pick(["=", "&&=", "||=", "??="])} ${this.expr(scope, d - 1)})`);
+        if (!this.has("bigint")) options.push(() => r.pick([`this.${p.name}++`, `--this.${p.name}`, `(this.${p.name} += ${this.num(scope, d - 1)})`]));
+      }
+    }
+    return r.pick(options)();
+  }
+  // The left side of a destructuring assignment, writing to things that exist.
+  pattern(scope, d) {
+    const r = this.r;
+    const leaf = () => { const t = d > 1 && r.chance(0.25) ? { src: this.pattern(scope, d - 1), nested: true } : this.target(scope, 1); return t && `${t.src}${t.nested ? ` = ${t.src.startsWith("[") ? "[]" : "{}"}` : r.chance(0.35) ? ` = ${this.expr(scope, 1)}` : ""}`; };
+    const items = Array.from({ length: 1 + r.int(3) }, leaf).filter(Boolean);
+    if (r.chance(0.5)) return `[${items.map((i) => (r.chance(0.15) ? `, ${i}` : i)).join(", ")}]`;
+    return `{ ${items.map((i) => `${r.chance(0.25) ? `[${this.str(scope, 1)}]` : r.pick(KEYS)}: ${i}`).join(", ")} }`;
   }
 
   // ---- expressions ----
@@ -472,6 +526,12 @@ class Generator {
       [1.5, () => `(${this.base(scope, d - 1)})${this.has("optional") && r.chance(0.5) ? "?." : "."}${r.pick(["x", "y", "z", "length"])}`],
       [0.8, () => `(${this.base(scope, d - 1)})${this.has("optional") && r.chance(0.5) ? "?." : ""}[${this.expr(scope, d - 1)}]`],
       [w("optional", 0.6), () => `(${this.expr(scope, d - 1)})?.${r.pick(["x", "y", "z"])}?.(${this.args(scope, d - 1)})`],
+      [this.ctx.cls ? 2.5 : 0, () => this.inside(scope, d)],
+      [w("patterns", 0.9), () => { const p = this.pattern(scope, 2); return p.startsWith("[") ? `(${p} = ${this.array(scope, d - 1)})` : `(${p} = ${this.object(scope, d - 1)})`; }],
+      [w("tagged", 0.5), () => `((s, ...v) => log([...s, ...s.raw, ...v]))\`${r.pick(["", "a", "\\n", "\\u0041"])}\${${this.expr(scope, d - 1)}}${r.pick(["", "b"])}\``],
+      [w("classes", 0.8), () => { const c = scope.visible().filter((v) => v.type === "cls"); const m = r.pick(["x", "y", "z", "m"]); return c.length ? r.pick([`new ${r.pick(c).name}().${m}`, `new ${r.pick(c).name}().${m}?.()`, `${r.pick(c).name}.${m}`]) : this.leaf(scope); }],
+      [this.ctx.isAsync ? 2 : 0, () => `(await ${r.pick([() => this.expr(scope, d - 1), () => `Promise.resolve(${this.expr(scope, d - 1)})`])()})`],
+      [w("async", 0.8), () => this.asyncCall(scope, d)],
       [w("sequences", 1), () => `(${this.expr(scope, d - 1)}, ${this.expr(scope, d - 1)})`],
       [0.5, () => `(void ${this.expr(scope, d - 1)})`],
       [w("delete", 0.5), () => { const o = scope.visible().filter((v) => v.type === "obj"); return o.length ? `(delete ${r.pick(o).name}.${r.pick(["x", "y", "z"])})` : this.leaf(scope); }],
