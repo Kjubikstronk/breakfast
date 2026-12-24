@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { generate } from "../src/generate.js";
+import { run } from "../src/run.js";
+import { check, signature, usable } from "../src/check.js";
+import { shrink } from "../src/shrink.js";
+import { hunt } from "../src/hunt.js";
+
+const dir = mkdtempSync(join(tmpdir(), "breakfast-test-"));
+const target = (name, body) => { const f = join(dir, name); writeFileSync(f, body); return f; };
+
+test("the same seed gives the same program", () => {
+  assert.equal(generate(42), generate(42));
+  assert.notEqual(generate(42), generate(43));
+});
+
+test("nearly every program is usable", () => {
+  let ok = 0;
+  for (let i = 0; i < 500; i++) if (usable(generate(i))) ok++;
+  assert.ok(ok > 450, `${ok} of 500`);
+});
+
+test("the record tells -0 from 0 and hides function source", () => {
+  assert.equal(run("log(-0); log(0); log('' + (x => x));").out, '-0\n0\n"fn"');
+});
+
+test("an endless program is stopped", () => { assert.ok(run("for (;;);").hang); });
+
+test("a tool that changes nothing gets no finds", async () => {
+  const { ran, bugs } = await hunt({ targets: [target("same.mjs", "export default (code) => code;")], from: 0, seconds: 2, jobs: 2 });
+  assert.ok(ran > 0);
+  assert.deepEqual(bugs, []);
+});
+
+test("a planted bug is found and shrunk", async () => {
+  const bad = target("bad.mjs", 'export default (code) => code.replaceAll(" ?? ", " || ");');
+  const { bugs } = await hunt({ targets: [bad], from: 0, seconds: 4, shrinkSeconds: 6, perKind: 1, jobs: 2 });
+  assert.ok(bugs.length > 0);
+  assert.ok(Math.min(...bugs.map((b) => b.code.length)) < 60, bugs[0].code);
+});
+
+test("a target that kills its process is recorded", async () => {
+  const killer = target("kill.mjs", "export default (code) => { if (code.includes('switch')) process.abort(); return code; };");
+  const { bugs } = await hunt({ targets: [killer], from: 0, seconds: 2, shrinkSeconds: 4, perKind: 1, jobs: 1 });
+  assert.equal(bugs[0].kind, "abort");
+});
+
+test("shrinking keeps the failure", async () => {
+  const code = await shrink("let a = 1; if (a) { log(a); log([1, 2, 3].map((x) => x * 2)); }", async (c) => c.includes("map"));
+  assert.ok(code.includes("map") && code.length < 20, code);
+});
+
+test("the second engine spots an engine bug", async () => {
+  const swap = target("swap.mjs", "export default () => 'log({ get a() {}, b: 1 });';");
+  const bad = await check(swap, "log({ ...{}, get a() {}, b: 1 });");
+  // Null once Node's engine is fixed.
+  if (bad) assert.equal(signature(bad), "engine");
+});

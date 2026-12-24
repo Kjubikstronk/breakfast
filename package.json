@@ -1,0 +1,14 @@
+{
+  "name": "breakfast-fuzzer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finds programs that a JavaScript minifier or compiler breaks",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "breakfast": "src/cli.js" },
+  "files": ["src"],
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "acorn": "^8.19.0", "quickjs-emscripten": "^0.32.0" },
+  "devDependencies": { "@babel/core": "^8.1.9", "@babel/preset-env": "^8.1.9", "@swc/core": "^1.16.32", "esbuild": "^0.28.2", "oxc-minify": "^0.164.0", "terser": "^5.51.4" }
+}

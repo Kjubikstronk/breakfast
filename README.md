@@ -1,0 +1,40 @@
+# Breakfast
+
+Breaks the tools that build the web.
+
+Breakfast writes random JavaScript programs, runs each one, lets a tool rewrite it, and runs the result. If the two disagree, it cuts the program down to the few lines that matter.
+
+```sh
+npm install
+node src/cli.js esbuild --seconds 60
+node src/cli.js ./my-tool.js
+```
+
+`my-tool.js` exports a function that takes code and returns code:
+
+```js
+import { minify } from "./minify.js";
+export default (code) => minify(code);
+```
+
+It knows `esbuild`, `terser`, `swc`, `oxc`, `babel-ie11` and `babel-chrome60` by name, if they're installed. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
+
+## What counts as a bug
+
+The output doesn't parse, crashes, never ends, or reports something else than the original did. Programs never look at function names or source text, never read a variable before its declaration, and are thrown away if they end in a built-in error, because minifiers don't promise to keep those.
+
+When only Node sees a difference and QuickJS doesn't, Breakfast blames Node's engine instead of the tool.
+
+## Before you report one
+
+Search the project's tracker first. Many of these are known. Read the project's rules too: SWC wants bugs found this way in [swc-ai-issues](https://github.com/swc-project/swc-ai-issues), and Babel and Oxc ask you to say when AI helped.
+
+## Similar tools
+
+[eslump](https://github.com/lydell/eslump) makes random JavaScript for testing parsers and printers, and you write the check. [TransFuzz](https://github.com/clhiker/TransFuzz) is a research tool that mutates existing code to test transpilers.
+
+## Limits
+
+The programs are plain scripts: no modules, async code, TypeScript or JSX yet. Code inside a tool's own unsafe options isn't tested.
+
+MIT
