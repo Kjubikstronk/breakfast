@@ -50,21 +50,21 @@ dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:12px 0 0}dt{font-size:14px;co
 </svg></div></header>
 <main>
 <section class="band"><div class="in"><h2>Four new bugs from the first night</h2>
-<p>About 230,000 programs. Each bug below replays every time. I searched the projects' trackers and found no report of the Babel and esbuild ones, and nothing on the web about the V8 one. None is reported yet.</p>
+<p>About 230,000 programs. Each bug below replays every time. I searched the projects' own trackers and found no earlier report of any of them.</p>
 <ul class="new"><li><h3>A getter lands in the wrong place</h3><p class="at">V8, the engine in Chrome and Node.js</p><p>After a spread, V8 adds getters and setters last instead of in the order they were written, so Object.keys gives the wrong order.</p>
-<pre tabindex="0"><code>log(Object.keys({ ...{}, get a() {}, b: 1 }));</code></pre><dl><div><dt>Should give</dt><dd>a, b</dd></div><div><dt>Gives</dt><dd class="bad">b, a</dd></div></dl></li>
+<pre tabindex="0"><code>log(Object.keys({ ...{}, get a() {}, b: 1 }));</code></pre><dl><div><dt>Should give</dt><dd>a, b</dd></div><div><dt>Gives</dt><dd class="bad">b, a</dd></div><div><dt>Reported</dt><dd><a href="https://issues.chromium.org/issues/600398823">Dec 24, 2026</a></dd></div></dl></li>
 <li><h3>Two ordinary lines won't build</h3><p class="at">Babel 8.0.0 to 8.1.9</p><p>With IE 11 or Chrome 40 as the target, a method with rest arguments clashes with a later constant of the same name. Babel 7 builds it fine.</p>
 <pre tabindex="0"><code>const logger = { log(...args) { return args; } };
-const args = 1;</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">Duplicate declaration &#34;args&#34;</dd></div></dl></li>
+const args = 1;</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">Duplicate declaration &#34;args&#34;</dd></div><div><dt>Reported</dt><dd>not yet</dd></div></dl></li>
 <li><h3>The helper variable is born too late</h3><p class="at">Babel 7.29.21 and 8.1.9</p><p>Babel declares its helper variable inside the loop body, but the loop header already needs it. In strict code the page stops with an error.</p>
 <pre tabindex="0"><code>&#34;use strict&#34;;
 let n = 0;
 for (const c of [class { static [n] = 1; }]) {
   n++;
   log(n);
-}</code></pre><dl><div><dt>Should give</dt><dd>1</dd></div><div><dt>Gives</dt><dd class="bad">ReferenceError: _n is not defined</dd></div></dl></li>
+}</code></pre><dl><div><dt>Should give</dt><dd>1</dd></div><div><dt>Gives</dt><dd class="bad">ReferenceError: _n is not defined</dd></div><div><dt>Reported</dt><dd>not yet</dd></div></dl></li>
 <li><h3>Half an emoji turns into garbage</h3><p class="at">esbuild 0.28.2</p><p>An emoji is stored as two halves. If one half sits in an array that gets joined to text, esbuild works the text out early and writes three replacement characters instead.</p>
-<pre tabindex="0"><code>log((&#34;&#34; + [&#34;\ud83d&#34;]) === &#34;\ud83d&#34;);</code></pre><dl><div><dt>Should give</dt><dd>true</dd></div><div><dt>Gives</dt><dd class="bad">false</dd></div></dl></li></ul></div></section>
+<pre tabindex="0"><code>log((&#34;&#34; + [&#34;\ud83d&#34;]) === &#34;\ud83d&#34;);</code></pre><dl><div><dt>Should give</dt><dd>true</dd></div><div><dt>Gives</dt><dd class="bad">false</dd></div><div><dt>Reported</dt><dd>not yet</dd></div></dl></li></ul></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>Found again, reported by others first</h2>
 <p>The machine found these 11 without being told about them. They belong to whoever reported them, so they don't count as trophies.</p>
 <div class="known"><section><h3>esbuild</h3><ul><li><a href="https://github.com/evanw/esbuild/issues/4571">Deletes a call whose default argument does something</a></li><li><a href="https://github.com/evanw/esbuild/issues/4667">Writes a getter that doesn't parse</a></li><li><a href="https://github.com/evanw/esbuild/issues/4576">Reads (&#34;use strict&#34;) in brackets as an instruction</a></li></ul></section>
