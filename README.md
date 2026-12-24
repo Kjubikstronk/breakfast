@@ -24,6 +24,9 @@ It knows `esbuild`, `terser`, `swc`, `oxc`, `babel-ie11` and `babel-chrome60` by
 ## What it has found
 
 - [Chrome's engine puts getters in the wrong order after a spread](https://issues.chromium.org/issues/600398823)
+- [Babel can't build a method with rest arguments next to a constant of the same name](https://github.com/babel/babel/issues/18992)
+- [Babel breaks a class with a computed key in a loop head](https://github.com/babel/babel/issues/18993)
+- [esbuild turns half an emoji into garbage](https://github.com/evanw/esbuild/issues/4711)
 
 `node wall/verify.js` replays this and every other bug on the trophy wall.
 
