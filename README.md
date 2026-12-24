@@ -5,6 +5,8 @@ Breaks the tools that build the web.
 Breakfast writes random JavaScript programs, runs each one, lets a tool rewrite it, and runs the result. If the two disagree, it cuts the program down to the few lines that matter.
 
 ```sh
+git clone https://github.com/Kjubikstronk/breakfast
+cd breakfast
 npm install
 node src/cli.js esbuild --seconds 60
 node src/cli.js ./my-tool.js
@@ -18,6 +20,12 @@ export default (code) => minify(code);
 ```
 
 It knows `esbuild`, `terser`, `swc`, `oxc`, `babel-ie11` and `babel-chrome60` by name, if they're installed. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
+
+## What it has found
+
+- [Chrome's engine puts getters in the wrong order after a spread](https://issues.chromium.org/issues/600398823)
+
+`node wall/verify.js` replays this and every other bug on the trophy wall.
 
 ## What counts as a bug
 
@@ -35,6 +43,8 @@ Search the project's tracker first. Many of these are known. Read the project's 
 
 ## Limits
 
-The programs are plain scripts: no modules, async code, TypeScript or JSX yet. Code inside a tool's own unsafe options isn't tested.
+It needs Node 22 or newer. The programs are plain scripts: no modules, async code, TypeScript or JSX yet. Code inside a tool's own unsafe options isn't tested.
 
-MIT
+## License
+
+MIT. Built by Miodrag Obradovic with help from Claude.
