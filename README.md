@@ -31,7 +31,7 @@ It knows `esbuild`, `terser`, `swc`, `oxc`, `babel-ie11` and `babel-chrome60` by
 
 The output doesn't parse, crashes, never ends, or reports something else than the original did. Programs never look at function names or source text, never read a variable before its declaration, and are thrown away if they end in a built-in error, because minifiers don't promise to keep those.
 
-When only Node sees a difference and QuickJS doesn't, Breakfast blames Node's engine instead of the tool.
+QuickJS, a second JavaScript engine, checks every wrong answer. If it sees no difference and already disagrees with Node about the original program, the bug is marked as a likely engine bug instead of the tool's.
 
 ## Before you report one
 

@@ -59,3 +59,8 @@ test("the second engine spots an engine bug", async () => {
   // Null once Node's engine is fixed.
   if (bad) assert.equal(signature(bad), "engine");
 });
+
+test("the tool stays the suspect when the engines agree on the original", async () => {
+  const or = target("or.mjs", 'export default (code) => code.replaceAll(" ?? ", " || ");');
+  assert.equal((await check(or, 'for (var k in { ...0 ?? "0" }) log(k); log(0 ?? 1);')).kind, "wrong");
+});

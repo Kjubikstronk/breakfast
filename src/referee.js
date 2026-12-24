@@ -1,13 +1,14 @@
-// A second JavaScript engine (QuickJS). When Node says a rewrite changed the
-// result but QuickJS sees no change, Node's own engine is the suspect.
+// A second JavaScript engine (QuickJS). Node's own engine is the suspect when
+// QuickJS sees no change, and already disagrees with Node on the original.
+// If they only disagree on the output, the tool stays the suspect.
 import { getQuickJS } from "quickjs-emscripten";
 import { recorderSource } from "./run.js";
 
 let engine;
-export async function sameElsewhere(before, after) {
+export async function engineIsSuspect(before, after, nodeResult) {
   engine ??= await getQuickJS();
   const a = play(before), b = play(after);
-  return a !== null && a === b;
+  return a !== null && a === b && a !== nodeResult;
 }
 
 function play(code) {

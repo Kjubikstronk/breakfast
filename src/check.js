@@ -1,7 +1,7 @@
 import { parse } from "acorn";
 import { run } from "./run.js";
 import { load } from "./targets.js";
-import { sameElsewhere } from "./referee.js";
+import { engineIsSuspect } from "./referee.js";
 
 const UNTRUSTED = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];
 const untrusted = (flags) => UNTRUSTED.some((e) => flags.has(e));
@@ -26,7 +26,7 @@ export async function check(target, code, before = usable(code)) {
   if (after.out === before.out) return null;
   const kind = after.invalid ? "invalid" : after.hang ? "hang" : "wrong";
   const bad = { kind, output, before: before.out, after: after.out };
-  if (kind === "wrong" && await sameElsewhere(code, output)) bad.kind = "engine";
+  if (kind === "wrong" && await engineIsSuspect(code, output, before.out)) bad.kind = "engine";
   return bad;
 }
 
