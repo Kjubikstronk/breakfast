@@ -29,6 +29,8 @@ export async function check(target, code, before) {
   if (typeof output !== "string") return { kind: "crash", detail: `returned ${typeof output} instead of text` };
   const after = await run(output);
   if (after.out === before.out) return null;
+  // The tool said so itself, so it isn't a silent bug.
+  if (await rewrite.warnsAbout?.(code)) return null;
   const kind = after.invalid ? "invalid" : after.hang ? "hang" : "wrong";
   const bad = { kind, output, before: before.out, after: after.out };
   if (kind === "wrong" && await engineIsSuspect(code, output, before.out)) bad.kind = "engine";

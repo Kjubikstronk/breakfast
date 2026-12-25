@@ -64,3 +64,10 @@ test("the tool stays the suspect when the engines agree on the original", async 
   const or = target("or.mjs", 'export default (code) => code.replaceAll(" ?? ", " || ");');
   assert.equal((await check(or, 'for (var k in { ...0 ?? "0" }) log(k); log(0 ?? 1);')).kind, "wrong");
 });
+
+test("skips programs TypeScript itself reports", async () => {
+  const program = (name) => `const d = { a: { b: 1 } };\nfunction f(e = d?.a?.b) { const ${name} = 0; return e; }\nlog(f());`;
+  assert.equal(await check("typescript-es2015", program("d")), null);
+  assert.equal(await check("typescript-es2015", program("x")), null);
+  assert.equal((await check("typescript-es2015", "({ ...0, get y() { log(1); return 1; } });")).kind, "wrong");
+});
