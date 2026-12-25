@@ -31,7 +31,7 @@ It knows these by name, if they're installed: `esbuild`, `terser`, `swc`, `oxc` 
 - [Babel can't build a private method inside a for...of list](https://github.com/babel/babel/issues/18998)
 - [Terser reads a regular expression after await as a division](https://github.com/terser/terser/issues/1842)
 
-`node wall/verify.js` replays this and every other bug on the trophy wall.
+`node wall/verify.js` replays these and every other bug on the trophy wall.
 
 ## What counts as a bug
 
