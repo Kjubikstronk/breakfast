@@ -27,6 +27,9 @@ It knows these by name, if they're installed: `esbuild`, `terser`, `swc`, `oxc` 
 - [Babel can't build a method with rest arguments next to a constant of the same name](https://github.com/babel/babel/issues/18992)
 - [Babel breaks a class with a computed key in a loop head](https://github.com/babel/babel/issues/18993)
 - [esbuild turns half an emoji into garbage](https://github.com/evanw/esbuild/issues/4711)
+- [Babel loses a private field when the class is a default argument](https://github.com/babel/babel/issues/18997)
+- [Babel can't build a private method inside a for...of list](https://github.com/babel/babel/issues/18998)
+- [Terser reads a regular expression after await as a division](https://github.com/terser/terser/issues/1842)
 
 `node wall/verify.js` replays this and every other bug on the trophy wall.
 
