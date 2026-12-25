@@ -50,7 +50,7 @@ dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:12px 0 0}dt{font-size:14px;co
 </svg></div></header>
 <main>
 <section class="band"><div class="in"><h2>Seven new bugs from the first night</h2>
-<p>About 230,000 programs. Each bug below replays every time. I searched the projects' own trackers and found no earlier report of any of them.</p>
+<p>About 440,000 programs. Each bug below replays every time. I searched the projects' own trackers and found no earlier report of any of them.</p>
 <ul class="new"><li><h3>A getter lands in the wrong place</h3><p class="at">V8, the engine in Chrome and Node.js</p><p>After a spread, V8 adds getters and setters last instead of in the order they were written, so Object.keys gives the wrong order.</p>
 <pre tabindex="0"><code>log(Object.keys({ ...{}, get a() {}, b: 1 }));</code></pre><dl><div><dt>Should give</dt><dd>a, b</dd></div><div><dt>Gives</dt><dd class="bad">b, a</dd></div><div><dt>Reported</dt><dd><a href="https://issues.chromium.org/issues/600398823">Dec 24, 2026</a></dd></div></dl></li>
 <li><h3>Two ordinary lines won't build</h3><p class="at">Babel 8.0.0 to 8.1.9</p><p>With IE 11 or Chrome 40 as the target, a method with rest arguments clashes with a later constant of the same name. Babel 7 builds it fine.</p>
@@ -67,19 +67,22 @@ for (const c of [class { static [n] = 1; }]) {
 <pre tabindex="0"><code>log((&#34;&#34; + [&#34;\ud83d&#34;]) === &#34;\ud83d&#34;);</code></pre><dl><div><dt>Should give</dt><dd>true</dd></div><div><dt>Gives</dt><dd class="bad">false</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/evanw/esbuild/issues/4711">Dec 24, 2026</a></dd></div></dl></li>
 <li><h3>A default class loses its private field</h3><p class="at">Babel 7.29.21 and 8.1.9</p><p>When a class with a private field is a default argument, Babel declares its helper variable inside the function body, where the default can't see it. In strict code the call stops with an error. Safari 13 as a target triggers it too.</p>
 <pre tabindex="0"><code>&#34;use strict&#34;;
-function make(Counter = class { #n = 1; get() { return this.#n; } }) {
+function make(Counter = class {
+  #n = 1;
+  get() { return this.#n; }
+}) {
   return new Counter().get();
 }
-log(make());</code></pre><dl><div><dt>Should give</dt><dd>1</dd></div><div><dt>Gives</dt><dd class="bad">ReferenceError: _n is not defined</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/babel/babel/issues/18997">Dec 24, 2026</a></dd></div></dl></li>
+log(make());</code></pre><dl><div><dt>Should give</dt><dd>1</dd></div><div><dt>Gives</dt><dd class="bad">ReferenceError: _n is not defined</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/babel/babel/issues/18997">Dec 25, 2026</a></dd></div></dl></li>
 <li><h3>A private method in a loop stops the build</h3><p class="at">Babel 7.29.21 and 8.1.9</p><p>Babel turns for...of into a plain loop, then tries to add the private method's helper in the middle of the loop header and gives up. It happens with targets up to Chrome 50.</p>
 <pre tabindex="0"><code>&#34;use strict&#34;;
 for (const C of [class { #m() {} }]) {
   new C();
-}</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">the build crashes</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/babel/babel/issues/18998">Dec 24, 2026</a></dd></div></dl></li>
+}</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">the build crashes</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/babel/babel/issues/18998">Dec 25, 2026</a></dd></div></dl></li>
 <li><h3>Reads a search pattern as a division</h3><p class="at">Terser 5.51.4</p><p>Right after await, Terser takes the slash of a regular expression for a division sign. It can't even read some of its own output.</p>
 <pre tabindex="0"><code>(async () =&#62; {
   log((await /a/).source);
-})();</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">Unexpected token: operator (/)</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/terser/terser/issues/1842">Dec 24, 2026</a></dd></div></dl></li></ul></div></section>
+})();</code></pre><dl><div><dt>Should give</dt><dd>builds</dd></div><div><dt>Gives</dt><dd class="bad">Unexpected token: operator (/)</dd></div><div><dt>Reported</dt><dd><a href="https://github.com/terser/terser/issues/1842">Dec 25, 2026</a></dd></div></dl></li></ul></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>Found again, reported by others first</h2>
 <p>The machine found these 11 without being told about them. They belong to whoever reported them, so they don't count as trophies.</p>
 <div class="known"><section><h3>esbuild</h3><ul><li><a href="https://github.com/evanw/esbuild/issues/4571">Deletes a call whose default argument does something</a></li><li><a href="https://github.com/evanw/esbuild/issues/4667">Writes a getter that doesn't parse</a></li><li><a href="https://github.com/evanw/esbuild/issues/4576">Reads (&#34;use strict&#34;) in brackets as an instruction</a></li></ul></section>
