@@ -18,6 +18,8 @@ export async function check(target, code, before) {
   if (isStrict(target) && !/^\s*"use strict"/.test(code)) {
     code = `"use strict";\n${code}`;
     before = null;
+    // These tools read modules, where a few scripts don't parse, such as one with a variable named await.
+    try { parse(code, { ecmaVersion: "latest", sourceType: "module", allowReturnOutsideFunction: true }); } catch { return null; }
   }
   before ??= await usable(code);
   if (!before) return null;

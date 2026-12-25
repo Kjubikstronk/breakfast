@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { generate } from "../src/generate.js";
 import { run } from "../src/run.js";
 import { check, signature, usable } from "../src/check.js";
@@ -70,4 +72,27 @@ test("skips programs TypeScript itself reports", async () => {
   assert.equal(await check("typescript-es2015", program("d")), null);
   assert.equal(await check("typescript-es2015", program("x")), null);
   assert.equal((await check("typescript-es2015", "({ ...0, get y() { log(1); return 1; } });")).kind, "wrong");
+});
+
+const cli = (args, cwd) => spawnSync(process.execPath, [fileURLToPath(new URL("../src/cli.js", import.meta.url)), ...args], { cwd, encoding: "utf8" });
+
+test("without a target it hunts esbuild and Terser", () => {
+  const { stdout } = cli(["--seconds", "1", "--seed", "1"], mkdtempSync(join(dir, "none-")));
+  assert.match(stdout, /^Hunting in esbuild \d\S+ and terser \d\S+ for 1 seconds, from seed 1\n/);
+});
+
+test("the project's own copy of a tool wins", () => {
+  const cwd = mkdtempSync(join(dir, "own-")), home = join(cwd, "node_modules", "terser");
+  mkdirSync(home, { recursive: true });
+  writeFileSync(join(home, "package.json"), '{ "name": "terser", "version": "0.0.7", "main": "index.js" }');
+  writeFileSync(join(home, "index.js"), "exports.minify_sync = (code) => ({ code: code.replaceAll(' ?? ', ' || ') });");
+  const { stdout, status } = cli(["terser", "--seconds", "3", "--seed", "0"], cwd);
+  assert.match(stdout, /Hunting in terser 0\.0\.7 /);
+  assert.match(stdout, /should log {2}/);
+  assert.equal(status, 1);
+});
+
+test("a wrong number or target is refused", () => {
+  assert.equal(cli(["--seconds", "soon"], dir).status, 2);
+  assert.equal(cli(["nosuchtool"], dir).status, 2);
 });

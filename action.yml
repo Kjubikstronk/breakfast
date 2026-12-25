@@ -1,0 +1,31 @@
+name: Breakfast
+description: Throws random JavaScript programs at your minifier or compiler and reports the ones it breaks
+branding:
+  icon: zap
+  color: yellow
+inputs:
+  target:
+    description: A file that exports (code) => code, or a tool Breakfast knows, such as esbuild
+    required: true
+  seconds:
+    description: How long to hunt
+    default: "300"
+  seed:
+    description: Where to start. Leave it out for new programs every run
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: npm ci --omit=dev --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        SECONDS_TO_HUNT: ${{ inputs.seconds }}
+        SEED: ${{ inputs.seed }}
+      run: |
+        set +e
+        node "$GITHUB_ACTION_PATH/src/cli.js" "$TARGET" --seconds "$SECONDS_TO_HUNT" ${SEED:+--seed "$SEED"} | tee "$RUNNER_TEMP/breakfast.txt"
+        status=${PIPESTATUS[0]}
+        { echo '````text'; head -c 900000 "$RUNNER_TEMP/breakfast.txt"; echo '````'; } >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"

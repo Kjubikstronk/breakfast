@@ -37,7 +37,7 @@ const shape = (code) => {
 
 // Hunts for `seconds`, then shrinks what turned up. Calls onBug for every
 // distinct small program, and returns the totals.
-export async function hunt({ targets, from, seconds, shrinkSeconds = 20, perKind = 6, jobs = availableParallelism(), onProgress = () => {}, onBug = () => {} }) {
+export async function hunt({ targets, from, seconds, shrinkSeconds = 20, perKind = 6, jobs = availableParallelism(), onProgress = () => {}, onShrink = () => {}, onBug = () => {} }) {
   const tmp = mkdtempSync(join(tmpdir(), "breakfast-"));
   const crew = Array.from({ length: jobs }, (_, i) => new Process(join(tmp, String(i))));
   const stop = Date.now() + seconds * 1000;
@@ -67,6 +67,7 @@ export async function hunt({ targets, from, seconds, shrinkSeconds = 20, perKind
       // "wrong" covers many different bugs, so look at more of those.
       if ((count[key] = (count[key] ?? 0) + 1) <= perKind * (sig === "wrong" ? 4 : 1)) queue.push({ f, sig });
     }
+    if (queue.length) onShrink(queue.length);
     const seen = new Set(), bugs = [];
     await Promise.all(crew.map(async (p) => {
       for (let job; (job = queue.shift());) {
