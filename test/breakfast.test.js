@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { generate } from "../src/generate.js";
 import { run } from "../src/run.js";
 import { check, signature, usable } from "../src/check.js";
+import { indent } from "../src/indent.js";
 import { shrink } from "../src/shrink.js";
 import { hunt } from "../src/hunt.js";
 
@@ -48,6 +49,12 @@ test("a target that kills its process is recorded", async () => {
   const killer = target("kill.mjs", "export default (code) => { if (code.includes('switch')) process.abort(); return code; };");
   const { bugs } = await hunt({ targets: [killer], from: 0, seconds: 2, shrinkSeconds: 4, perKind: 1, jobs: 1 });
   assert.equal(bugs[0].kind, "abort");
+});
+
+test("a program that never ends through promises can't stop the hunt", async () => {
+  const loop = target("loop.mjs", "export default (code) => code.includes('switch') ? '(async () => { for (;;) await 0; })();' : code;");
+  const { bugs } = await hunt({ targets: [loop], from: 0, seconds: 1, shrinkSeconds: 1, perKind: 1, jobs: 1 });
+  assert.equal(bugs[0].kind, "hang");
 });
 
 test("shrinking keeps the failure", async () => {
@@ -95,4 +102,8 @@ test("the project's own copy of a tool wins", () => {
 test("a wrong number or target is refused", () => {
   assert.equal(cli(["--seconds", "soon"], dir).status, 2);
   assert.equal(cli(["nosuchtool"], dir).status, 2);
+});
+
+test("indentation follows the brackets, not the strings", () => {
+  assert.equal(indent('f(() => {\nlog("{");\n});\nlog(1);'), 'f(() => {\n  log("{");\n});\nlog(1);');
 });

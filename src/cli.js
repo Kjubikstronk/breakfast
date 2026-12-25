@@ -5,6 +5,7 @@ import { parseArgs, styleText } from "node:util";
 import { hunt } from "./hunt.js";
 import { load, names, version } from "./targets.js";
 import { generate } from "./generate.js";
+import { indent } from "./indent.js";
 
 const HELP = `Finds programs that a JavaScript tool breaks.
 
@@ -48,17 +49,6 @@ const paint = (style, text) => styleText(style, text, { stream: process.stdout }
 const live = (text) => process.stdout.isTTY && process.stdout.write(`\r\x1b[K${text}`);
 const cut = (text) => { const line = text.trim().replace(/\s+/g, " "); return line.length > 100 ? `${line.slice(0, 100)} ...` : line; };
 
-// Shrinking leaves the lines flat, so this puts the indentation back for reading.
-function tidy(code) {
-  let depth = 1;
-  return code.split("\n").map((line) => {
-    const text = line.trim(), bare = text.replace(/"(?:[^"\\]|\\.)*"/g, "");
-    const at = Math.max(1, depth - (/^[\])}]+/.exec(bare)?.[0].length ?? 0));
-    depth = Math.max(1, depth + (bare.match(/[[({]/g)?.length ?? 0) - (bare.match(/[\])}]/g)?.length ?? 0));
-    return "  ".repeat(at) + " " + text;
-  }).join("\n");
-}
-
 // The first line where the two records part ways, since the rest is noise.
 function difference({ before, after }) {
   const a = before.split("\n"), b = after.split("\n"), i = a.findIndex((line, i) => line !== b[i]);
@@ -75,9 +65,9 @@ const { ran, bugs } = await hunt({
     mkdirSync(o.out, { recursive: true });
     const file = join(o.out, `${b.target.replace(/[^\w-]+/g, "_")}-${b.seed}.js`);
     const after = b.output ?? b.detail;
-    writeFileSync(file, `${b.code}\n\n/* ${b.target} ${TITLE[b.kind]} (seed ${b.seed})\n\n${after.replaceAll("*/", "* /")}\n${b.before === undefined ? "" : `\nbefore:\n${b.before}\n\nafter:\n${b.after}\n`}*/\n`);
+    writeFileSync(file, `${indent(b.code)}\n\n/* ${b.target} ${TITLE[b.kind]} (seed ${b.seed})\n\n${after.replaceAll("*/", "* /")}\n${b.before === undefined ? "" : `\nbefore:\n${b.before}\n\nafter:\n${b.after}\n`}*/\n`);
     live("");
-    console.log(`${paint("bold", `${++n}. ${b.target} ${TITLE[b.kind]}`)}\n\n${paint("yellow", tidy(b.code))}\n`);
+    console.log(`${paint("bold", `${++n}. ${b.target} ${TITLE[b.kind]}`)}\n\n${paint("yellow", indent(b.code).replace(/^/gm, "   "))}\n`);
     if (b.before === undefined) console.log(`   ${paint("red", cut(b.detail))}`);
     else {
       const [should, does] = difference(b);

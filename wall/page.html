@@ -2,71 +2,138 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Breakfast trophy wall</title>
-<meta name="claude:search" content="Trophy wall for Breakfast, a tool that writes random JavaScript programs and catches minifiers, compilers and engines that change what they do. Shows new bugs in V8, Babel, esbuild and Terser with the code that triggers them, tests one of them live in the visitor's browser, and explains how to run it. Yolk yellow page with a fried egg.">
+<title>Breakfast bug hunter</title>
+<meta name="claude:search" content="Website of Breakfast, an open source tool that writes random JavaScript programs and catches minifiers, compilers and engines that change what they do. Visitors can break Terser live in their own browser, see the bugs it found in V8, Babel, esbuild, Terser and Rollup, and copy the command to run it. Yolk yellow page with a big fried egg that cracks.">
+<meta name="description" content="Throws random JavaScript at the tools that build the web until one of them breaks.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--yolk:light-dark(#ffc41f,#e9a800);--on:#1d1206;--bg:light-dark(#fff,#1b1410);--ink:light-dark(#1d1206,#fbf1e2);--soft:light-dark(#6a5a48,#c4b29b);--code:light-dark(#f6f1e8,#2a201a);--red:light-dark(#c2280f,#ff8b70)}
+:root{color-scheme:light dark;--yolk:light-dark(#ffc41f,#e9a800);--on:#1d1206;--bg:light-dark(#fff,#1b1410);--ink:light-dark(#1d1206,#fbf1e2);--soft:light-dark(#6a5a48,#c4b29b);--code:light-dark(#f6f1e8,#2a201a);--red:light-dark(#c2280f,#ff8b70);--ok:light-dark(#2c6b1f,#a5d68c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
-.top{background:var(--yolk);color:var(--on)}
-.top .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
+h1{font-size:clamp(36px,5.2vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 18px;font-weight:800;text-wrap:balance}
 h2{font-size:clamp(27px,3.4vw,38px);line-height:1.1;letter-spacing:-.015em;margin:0 0 12px;font-weight:800}
 h3{font-size:21px;line-height:1.25;margin:0;font-weight:800}
-p{margin:0 0 14px;max-width:64ch}a{color:inherit;text-underline-offset:3px}
-a:focus-visible,pre:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-svg{display:block;width:100%;height:auto}
-pre,code{font:14.5px/1.55 "JetBrains Mono",ui-monospace,monospace}pre,code{font-variant-ligatures:none}pre{overflow-x:auto;margin:0;padding:14px 16px;border-radius:10px;background:var(--code)}
-.live{background:#fff;color:#1d1206;border-radius:14px;padding:18px 20px;margin-top:22px}.live pre{background:none;padding:0 0 8px}
-.live p{margin:0}.live strong{font-size:20px;line-height:1.3;display:block}
-.new{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px clamp(24px,4vw,56px)}
-.new>li{display:flex;flex-direction:column}.new pre{margin-top:auto}
-.at{color:var(--soft);font-size:15px;margin:4px 0 10px}
-dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:12px 0 0}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-weight:500}.bad{color:var(--red)}
+p{margin:0 0 14px;max-width:62ch}a{color:inherit;text-underline-offset:3px}
+a:focus-visible,pre:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+pre,code{font:14.5px/1.55 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+pre{overflow-x:auto;margin:0;padding:14px 16px;border-radius:10px;background:var(--code)}
+.top{background:var(--yolk);color:var(--on);position:relative;overflow:hidden;padding-bottom:0}
+.words{width:min(56%,600px);position:relative;padding-bottom:clamp(28px,4vw,56px);min-height:clamp(320px,36vw,450px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.egg{position:absolute;right:max(-90px,calc(50vw - 760px));top:clamp(-70px,-4vw,-20px);width:min(56vw,720px)}
+.egg .cracked{opacity:0}.broken .cracked{opacity:1}
+.yolk{transform-box:fill-box;transform-origin:center}
+.busy .yolk{animation:wobble .5s infinite alternate ease-in-out}
+@keyframes wobble{from{transform:translate(-3px,1px) scale(1.02,.98)}to{transform:translate(3px,-1px) scale(.98,1.02)}}
+button{font:800 18px/1 Rubik,system-ui,sans-serif;color:#fff3da;background:#1d1206;border:0;border-radius:12px;padding:16px 24px;min-height:52px;cursor:pointer}button:hover{background:#3b260e}button:disabled{background:#5b4316;cursor:progress}
+.count{margin:12px 0 0;font-size:15px;min-height:24px}
+.lab{position:relative;background:#1d1206;color:#fff3da;border-radius:16px 16px 0 0;padding:clamp(18px,2.6vw,30px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px clamp(20px,3vw,44px)}
+.lab h2{font-size:21px;letter-spacing:0;grid-column:1/-1;margin:0}.lab h3{font-size:15px;font-weight:500;color:#cdb58c;margin:0 0 8px}
+.lab pre{background:#2f200f;max-height:250px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab dl{font-size:17px;margin:14px 0 0}.lab .good{color:#b7e59c}.lab .bad{color:#ffa48f}.lab p{grid-column:1/-1;margin:0;font-size:15px;color:#cdb58c}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:12px 0 0}dt{color:var(--soft)}.lab dt{color:#cdb58c}dd{margin:0;font-weight:500;overflow-wrap:anywhere}.bad{color:var(--red)}.good{color:var(--ok)}
+.new{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:52px clamp(24px,5vw,72px)}
+.at{color:var(--soft);font-size:15px;margin:4px 0 10px}.status{font-size:15px;margin:12px 0 0}
 .known{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,4vw,56px);margin-top:28px}.known ul{margin:10px 0 0;padding-left:20px}.known li{margin-bottom:8px}
-.how{background:var(--yolk);color:var(--on)}.how .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(24px,4vw,56px)}
+.how{background:var(--yolk);color:var(--on)}.how .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,5vw,72px)}
 .how pre{background:#1d1206;color:#fff3da;margin:0 0 14px}ol{margin:0;padding-left:22px}ol li{margin-bottom:10px;padding-left:4px}
-@media(max-width:760px){.top .in,.new,.known,.how .in{grid-template-columns:minmax(0,1fr)}.top svg{max-width:360px;margin:auto}}
+.copy{position:relative}.copy pre{padding-right:92px}.copy button{position:absolute;right:6px;top:6px;font-size:15px;font-weight:500;min-height:44px;padding:0 14px;background:#4a3214}
+footer p{margin:0 0 6px}
+@media(max-width:760px){.new,.known,.how .in,.lab{grid-template-columns:minmax(0,1fr)}.words{width:auto;min-height:0;padding-top:58vw}.egg{width:86vw;right:-12vw;top:-16vw}}
+@media(prefers-reduced-motion:reduce){.busy .yolk{animation:none}}
 </style>
 </head>
 <body>
-<header class="band top"><div class="in">
-<div><h1>Breakfast breaks the tools that build the web</h1>
+<header class="band top" id="top">
+<svg class="egg" viewBox="0 0 600 560" aria-hidden="true">
+<ellipse cx="318" cy="300" rx="262" ry="244" fill="#a86c00" opacity=".45"/>
+<circle cx="306" cy="272" r="250" fill="#fff"/><circle cx="306" cy="272" r="196" fill="#dfe5e8"/><circle cx="308" cy="277" r="192" fill="#f3f6f7"/>
+<path d="M148 268c-14-66 40-122 106-116 44-46 132-34 158 14 66 4 104 66 74 120 18 62-46 112-104 92-44 42-124 34-148-8-58 10-98-40-86-102z" fill="#c9d1d5" transform="translate(9 13)"/>
+<path d="M148 268c-14-66 40-122 106-116 44-46 132-34 158 14 66 4 104 66 74 120 18 62-46 112-104 92-44 42-124 34-148-8-58 10-98-40-86-102z" fill="#fffdf6"/>
+<path d="M176 262c-6-44 30-84 78-82 34-34 104-28 128 8" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+<path d="M190 330c20 36 66 28 78 24 28 36 84 32 112-2 40 12 80-16 78-54" fill="none" stroke="#ece4cf" stroke-width="12" stroke-linecap="round"/>
+<path class="cracked" d="M330 300c30 22 50 56 86 66 38 10 46 46 86 50 30 4 32 38 4 40-48 6-74-30-118-40-50-10-92-40-104-84z" fill="#f29100"/>
+<g class="yolk"><circle cx="302" cy="264" r="80" fill="#f29100"/><path d="M222 258a80 80 0 0 1 160-3c0 38-35 65-80 65s-80-25-80-62z" fill="#ffb01f"/><path d="M248 238c6-22 20-34 36-40" fill="none" stroke="#fff3c9" stroke-width="12" stroke-linecap="round"/>
+<path class="cracked" d="M302 184l-16 36 28 20-22 32 34 22-12 50" fill="none" stroke="#7a3d00" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></g>
+</svg>
+<div class="in">
+<div class="words"><h1>Breakfast breaks the tools that build the web</h1>
 <p>It writes random JavaScript programs, runs each one before and after a tool rewrites it, and catches the tool changing the answer.</p>
-<div class="live"><pre><code>Object.keys({ ...{}, get a() {}, b: 1 })</code></pre><p><strong id="verdict">The right answer is a, b.</strong><span id="detail">Chrome gives b, a.</span></p></div></div>
-<svg viewBox="0 0 480 420" role="img" aria-label="A fried egg on a plate, its yolk split open and running">
-<ellipse cx="246" cy="232" rx="222" ry="172" fill="#b67a00" opacity=".45"/>
-<ellipse cx="240" cy="214" rx="222" ry="172" fill="#fff"/><ellipse cx="240" cy="210" rx="178" ry="134" fill="#e8ecee"/><ellipse cx="240" cy="214" rx="176" ry="131" fill="#f5f7f8"/>
-<path d="M118 206c-6-52 40-86 88-80 30-30 92-26 112 8 48 6 74 48 54 88 10 44-36 74-78 62-30 28-84 26-104-2-42 4-76-32-72-76z" fill="#cfd6d9" transform="translate(5 9)"/>
-<path d="M118 206c-6-52 40-86 88-80 30-30 92-26 112 8 48 6 74 48 54 88 10 44-36 74-78 62-30 28-84 26-104-2-42 4-76-32-72-76z" fill="#fffdf6"/>
-<path d="M262 226c26 14 34 38 62 44 26 6 32 30 58 32 22 2 24 26 4 28-34 4-52-20-82-26-34-6-62-24-72-52z" fill="#f29100"/>
-<circle cx="238" cy="196" r="56" fill="#f29100"/><path d="M182 192a56 56 0 0 1 112-2c0 26-24 46-56 46s-56-18-56-44z" fill="#ffb01f"/>
-<path d="M236 142l-10 24 18 12-14 22 22 14-6 34" fill="none" stroke="#7a3d00" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M200 178c4-14 12-20 22-24" fill="none" stroke="#fff3c9" stroke-width="8" stroke-linecap="round"/>
-</svg></div></header>
+<button id="go">Break Terser right now</button>
+<p class="count" id="count" role="status">Terser shrinks code for websites. This runs in your browser.</p></div>
+<div class="lab"><h2 id="name">A call that vanishes</h2>
+<div><h3>The program</h3><pre tabindex="0"><code id="code">{{code}}</code></pre></div>
+<div><h3>What Terser {{terser}} turns it into</h3><pre tabindex="0"><code id="output">{{output}}</code></pre>
+<dl><dt>Should log</dt><dd class="good" id="should">"toast"</dd><dt>Now logs</dt><dd class="bad" id="does">nothing</dd></dl></div>
+<p id="note">An example to start with. <a href="https://github.com/terser/terser/issues/1623">Someone else reported it first</a>.</p></div>
+</div></header>
 <main>
-<section class="band"><div class="in"><h2>Seven new bugs from the first night</h2>
-<p>About 440,000 programs. Each bug below replays every time. I searched the projects' own trackers and found no earlier report of any of them.</p>
+<section class="band"><div class="in"><h2>{{new}} new bugs so far</h2>
+<p>The first seven took one night and about 440,000 programs. Each one replays every time, and I found no earlier report of it in the project's tracker.</p>
 <ul class="new">{{fresh}}</ul></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>Found again, reported by others first</h2>
-<p>The machine found these 11 without being told about them. They belong to whoever reported them, so they don't count as trophies.</p>
+<p>The machine found these {{old}} without being told about them. They belong to whoever reported them, so they don't count as trophies.</p>
 <div class="known">{{known}}</div></div></section>
-<section class="band how"><div class="in"><div><h2>Try it on your own tool</h2>
-<p>Point it at a file that takes code and returns code.</p>
+<section class="band how"><div class="in"><div><h2>Try it</h2>
+<p>With Node 22 or newer, this hunts in esbuild and Terser for 30 seconds:</p>
+<div class="copy"><pre tabindex="0"><code>npx github:Kjubikstronk/breakfast</code></pre><button data-copy>Copy</button></div>
+<p>To test your own tool, point it at a file that takes code and returns code.</p>
 <pre tabindex="0"><code>// my-tool.js
 import { minify } from "./minify.js";
 export default (code) => minify(code);</code></pre>
-<pre tabindex="0"><code>breakfast ./my-tool.js --seconds 60</code></pre>
-<p>It also knows esbuild, SWC, Terser, Oxc and Babel by name.</p></div>
+<div class="copy"><pre tabindex="0"><code>npx github:Kjubikstronk/breakfast ./my-tool.js</code></pre><button data-copy>Copy</button></div>
+<p>SWC, Oxc, Babel, Rollup, Rolldown, Prettier, UglifyJS and TypeScript work by name when your project has them. There's also a <a href="https://github.com/Kjubikstronk/breakfast#every-night">nightly check for GitHub</a>.</p></div>
 <div><h2>How it works</h2><ol><li>It writes a program from a seed, so any program can be made again.</li><li>It runs the program, lets the tool rewrite it, and runs the result.</li><li>If the two disagree, it cuts the program down until only the bug is left.</li><li>A second JavaScript engine checks the odd cases. That's how the V8 bug turned up: the tool was right and Chrome's engine was wrong.</li></ol></div></div></section>
 </main>
+<footer class="band"><div class="in"><p><a href="https://github.com/Kjubikstronk/breakfast">Code on GitHub</a>, MIT license.</p><p>Built by <a href="https://github.com/Kjubikstronk">Miodrag Obradovic</a> with help from Claude.</p></div></footer>
 <script>{
-const keys=Object.keys({...{},get a(){},b:1}).join(", ");
-document.getElementById("verdict").textContent=keys==="a, b"?"Your browser gets this right: a, b.":`Your browser just got this wrong: ${keys}.`;
-document.getElementById("detail").textContent=keys==="a, b"?"Open this page in Chrome and it gives b, a.":"The right answer is a, b, the order they were written in.";
+const $=(id)=>document.getElementById(id),top=$("top");
+
+// The V8 bug, tried in the visitor's own browser.
+const keys=Object.keys({...{},get a(){},b:1}).join(", "),v8=document.createElement("p");
+v8.className="status";v8.textContent=keys==="a, b"?"Your browser gets this right.":`Your browser just got this wrong: ${keys}.`;
+$("v8-spread-getter").append(v8);
+
+for(const b of document.querySelectorAll("[data-copy]"))b.addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(b.previousElementSibling.textContent);b.textContent="Copied"}catch{b.textContent="Select it"}
+  setTimeout(()=>b.textContent="Copy",1500);
+});
+
+const go=$("go"),count=$("count"),seen=[];
+let worker,timer,seed=Math.floor(Math.random()*1e9),ran=0,began;
+const titles={wrong:"Terser changed what this program does",invalid:"Terser wrote code that doesn't parse",crash:"Terser refused a valid program",hang:"Terser made this run forever"};
+const say=(t)=>{count.textContent=t};
+const line=(s)=>{const t=s.trim().replace(/\s+/g," ");return t.length>140?t.slice(0,140)+" ...":t};
+function stop(text){clearTimeout(timer);worker?.terminate();worker=null;top.classList.remove("busy");go.disabled=false;go.textContent="Find another one";say(text)}
+// A program can loop forever, so a silent worker is replaced and the seed skipped.
+function watch(){clearTimeout(timer);timer=setTimeout(()=>{worker.terminate();seed++;start()},4000)}
+function start(){
+  try{worker=new Worker("lab.js")}catch{stop("This page can't start a hunt here. The command below works everywhere.");return}
+  worker.onerror=()=>stop("The hunt couldn't start in this browser. The command below works everywhere.");
+  worker.onmessage=({data:m})=>{
+    watch();
+    if(m.seed!==undefined)seed=m.seed;
+    if(m.ran){ran++;if(ran%7===0||ran<7)say(`${ran.toLocaleString("en")} programs, all fine so far`)}
+    if(m.shrinking)say(`Program ${ran.toLocaleString("en")} broke. Cutting it down to the lines that matter.`);
+    if(m.bug)show(m.bug);
+    else if(ran&&performance.now()-began>90000&&!m.shrinking)stop(`${ran.toLocaleString("en")} programs and nothing new. Try again.`);
+  };
+  watch();worker.postMessage({from:seed,seen});
+}
+function show(b){
+  seen.push(b.kind==="wrong"?b.code:b.signature);seed=b.seed+1;
+  const a=(b.before??"").split("\n"),z=(b.after??"").split("\n"),i=a.findIndex((l,i)=>l!==z[i]);
+  $("name").textContent=titles[b.kind];$("code").textContent=b.code;$("output").textContent=b.output===undefined?"(no code came out)":b.output||"(nothing at all)";
+  $("should").textContent=b.before===undefined?"to be shrunk":line((i<0?"":a[i])||"nothing");
+  $("does").textContent=b.before===undefined?line(b.detail):line((i<0?z[a.length]:z[i])||"nothing");
+  $("should").previousElementSibling.textContent=b.before===undefined?"Should be":"Should log";$("does").previousElementSibling.textContent=b.before===undefined?"Terser says":"Now logs";
+  $("note").textContent=`Found just now in your browser, seed ${b.seed}. Many of Terser's bugs are known already, so search its issues before you report one.`;
+  top.classList.add("broken");
+  stop(`Found after ${ran.toLocaleString("en")} programs in ${((performance.now()-began)/1000).toFixed(1)} seconds.`);
+}
+go.addEventListener("click",()=>{go.disabled=true;go.textContent="Hunting";top.classList.remove("broken");top.classList.add("busy");ran=0;began=performance.now();say("Starting");start()});
 }</script>
 </body></html>
