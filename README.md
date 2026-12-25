@@ -19,7 +19,7 @@ import { minify } from "./minify.js";
 export default (code) => minify(code);
 ```
 
-It knows these by name, if they're installed: `esbuild`, `terser`, `swc`, `oxc` and `uglify` for shrinking, `prettier` for formatting, and `babel-ie11`, `babel-chrome60`, `swc-es5`, `oxc-es2015` and `esbuild-es2015` for translating to older browsers. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
+It knows these by name, if they're installed: `esbuild`, `terser`, `swc`, `oxc` and `uglify` for shrinking, `prettier` for formatting, `rollup` and `rolldown` for bundling, and `babel-ie11`, `babel-chrome60`, `swc-es5`, `oxc-es2015`, `esbuild-es2015` and `typescript-es2015` for translating to older browsers. Bugs land in `./bugs`, and the exit code is 1 when there are any, so it works in CI. `--seed` repeats a run.
 
 ## What it has found
 
@@ -49,7 +49,7 @@ Search the project's tracker first. Many of these are known. Read the project's 
 
 ## Limits
 
-It needs Node 22 or newer. The programs are plain scripts: no modules, async code, TypeScript or JSX yet. Code inside a tool's own unsafe options isn't tested.
+It needs Node 22 or newer. The programs are plain scripts: no modules, TypeScript or JSX yet. Code inside a tool's own unsafe options isn't tested.
 
 ## License
 

@@ -12,6 +12,8 @@ const babel = (targets) => async () => {
   }).code;
 };
 
+const strict = (get) => Object.assign(get, { strict: true });
+
 const known = {
   esbuild: async () => {
     const { transformSync } = await import("esbuild");
@@ -61,9 +63,35 @@ const known = {
     const { minify } = (await import("uglify-js")).default;
     return (code) => { const r = minify(code); if (r.error) throw r.error; return r.code; };
   },
+  // Bundlers and TypeScript read a file as a module, which is always strict.
+  rollup: strict(async () => {
+    const { rollup } = await import("rollup");
+    return async (code) => {
+      const bundle = await rollup({ input: "in.js", onwarn() {}, plugins: [{ name: "memory", resolveId: (id) => id, load: () => code }] });
+      const { output } = await bundle.generate({ format: "es" });
+      return output[0].code;
+    };
+  }),
+  rolldown: strict(async () => {
+    const { rolldown } = await import("rolldown");
+    return async (code) => {
+      const bundle = await rolldown({ input: "in.js", logLevel: "silent", plugins: [{ name: "memory", resolveId: (id) => id, load: () => code }] });
+      const { output } = await bundle.generate({ format: "es" });
+      await bundle.close();
+      return output[0].code;
+    };
+  }),
+  "typescript-es2015": strict(async () => {
+    const { API, ScriptTarget, ModuleKind } = await import("typescript/sync");
+    const api = new API();
+    return (code) => api.transpileModule(code, { fileName: "in.js", compilerOptions: { allowJs: true, target: ScriptTarget.ES2015, module: ModuleKind.ESNext } }).outputText;
+  }),
   "babel-ie11": babel({ ie: 11 }),
   "babel-chrome60": babel({ chrome: 60 }),
 };
+
+// Whether a target reads every program as strict code.
+export const isStrict = (target) => Boolean(known[target]?.strict);
 
 export const names = Object.keys(known);
 const loaded = new Map();

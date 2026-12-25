@@ -41,7 +41,7 @@ export const recorderSource = String(recorder);
 
 let builtin;
 function sweep() {
-  for (const k of Reflect.ownKeys(globalThis)) if (!builtin.has(k)) delete globalThis[k];
+  for (const k of Reflect.ownKeys(globalThis)) if (!builtin.has(k)) Reflect.deleteProperty(globalThis, k);
 }
 
 const nativeToString = Function.prototype.toString;

@@ -1,6 +1,6 @@
 import { parse } from "acorn";
 import { run } from "./run.js";
-import { load } from "./targets.js";
+import { isStrict, load } from "./targets.js";
 import { engineIsSuspect, refereeRuns } from "./referee.js";
 
 const UNTRUSTED = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];
@@ -15,6 +15,10 @@ export async function usable(code) {
 
 // Returns null when the target behaved, otherwise what went wrong.
 export async function check(target, code, before) {
+  if (isStrict(target) && !/^\s*"use strict"/.test(code)) {
+    code = `"use strict";\n${code}`;
+    before = null;
+  }
   before ??= await usable(code);
   if (!before) return null;
   const rewrite = await load(target);
